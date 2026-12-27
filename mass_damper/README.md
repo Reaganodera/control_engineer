@@ -39,22 +39,53 @@ The damping ratio decides the shape of the response:
 
 The two feedback paths are what make the system settle. All parameters are workspace variables set in the script, not numbers typed into blocks.
 
+## Transfer function and state-space form
+
+Taking Laplace transforms with zero initial conditions gives the transfer function from force to position:
+
+```
+X(s) / F(s) = 1 / (m·s² + c·s + k)
+```
+
+For c = 0.5, m = 1 and k = 4:
+
+```
+G(s) = 1 / (s² + 0.5·s + 4)
+```
+
+The poles are −0.25 ± 1.98j. The real part is −ζ·ωn = −0.25, and the imaginary part is the damped frequency ωd = ωn·√(1−ζ²) ≈ 1.98 rad/s. Both poles are in the left half-plane, so the system is stable. `damp` confirms ζ = 0.125 and ωn = 2 rad/s.
+
+With x₁ = x and x₂ = ẋ, the state-space form is:
+
+```
+A = [0 1; −k/m −c/m] = [0 1; −4 −0.5]
+B = [0; 1/m]         = [0; 1]
+C = [1 0],   D = 0
+```
+
+Converting back with `ss2tf` returns the original transfer function, so the two forms agree.
+
 ## Results
 
 Parameters: m = 1 kg, k = 4 N/m, F0 = 1 N, stop time 40 s, max step size 0.01 s.
 
 | c (N·s/m) | ζ | Type | Behaviour |
 |---|---|---|---|
-| 0.5 | 0.125 | Underdamped | Peaks at about 0.42 m (≈ 67% overshoot), oscillates with a period of about 3.2 s, settles in about 15 s |
-| 4 | 1.0 | Critically damped | Fastest response with no overshoot, settles about 3–4 s after the step |
-| 8 | 2.0 | Overdamped | No overshoot, but slower: settles about 9 s after the step |
+| 0.5 | 0.125 | Underdamped | Peaks at about 0.42 m (≈ 67% overshoot), oscillates with a period of about 3.2 s, settles in about 14.7 s |
+| 4 | 1.0 | Critically damped | Fastest response with no overshoot, settles in about 2.9 s |
+| 8 | 2.0 | Overdamped | No overshoot, but slower: settles in about 7.4 s |
 
 All three settle at the same final position, **x = F0/k = 0.25 m**.
 
-The simulated results match the theory:
+The table below compares predicted and simulated values. The settling time uses the 2% band.
 
-- Predicted overshoot `e^(−πζ/√(1−ζ²))` for ζ = 0.125 is ≈ 67%, the same as the simulation.
-- Predicted settling time `4/(ζ·ωn)` = 16 s, consistent with the simulated ≈ 15 s.
+| c | ζ | Overshoot predicted | Overshoot simulated | Settling predicted | Settling simulated |
+|---|---|---|---|---|---|
+| 0.5 | 0.125 | 67.3% | 67.3% | 16.0 s | 14.7 s |
+| 4 | 1.0 | 0% | 0% | 2.9 s | 2.9 s |
+| 8 | 2.0 | 0% | 0% | 7.5 s | 7.4 s |
+
+Overshoot is predicted from `e^(−πζ/√(1−ζ²))`, which is exact for ζ < 1. For ζ < 1, settling time uses `4/(ζ·ωn)`, which is an estimate and runs about 9% high for c = 0.5. For ζ = 1 it uses 5.83/ωn, and for ζ = 2 it uses 4 divided by the slow pole's magnitude.
 
 **Key takeaway:** more damping is not always better. Critical damping (ζ = 1) gives the fastest settling without overshoot; beyond it, the response slows down again because one pole moves closer to zero.
 
@@ -64,6 +95,7 @@ The simulated results match the theory:
 |---|---|
 | `msd_model.slx` | Simulink model built from the equation of motion |
 | `msd_init.m` | Sets the parameters, runs the model for c = 0.5, 4 and 8, and plots the results |
+| `tf_basics.m` | Transfer function, state-space conversion, poles and damping, and the predicted vs simulated table |
 | `msd_damping.png` | Step responses for all three damping values |
 
 ## How to run
